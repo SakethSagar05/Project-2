@@ -127,4 +127,16 @@ void main() {
           0);
     });
   });
+
+  group('C1 check-in countdown', () {
+    test('hours and minutes', () {
+      expect(fmtRemaining(const Duration(hours: 1, minutes: 42)), '1h 42m');
+    });
+    test('minutes only', () {
+      expect(fmtRemaining(const Duration(minutes: 35)), '35m');
+    });
+    test('under a minute', () {
+      expect(fmtRemaining(const Duration(seconds: 20)), 'less than 1m');
+    });
+  });
 }

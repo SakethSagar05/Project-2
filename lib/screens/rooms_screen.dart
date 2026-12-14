@@ -186,10 +186,21 @@ class RoomDetailScreen extends ConsumerStatefulWidget {
 
 class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
   bool _busy = false;
+  Timer? _tick;
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    // Refresh the "expires in" countdown once a minute.
+    _tick = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
     clearExpiredCheckins(widget.roomId).then((n) {
       if (n > 0 && mounted) showInfo(context, 'Cleared $n expired check-in(s)');
     }).catchError((_) {});
@@ -254,6 +265,27 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                     style: t.textTheme.bodyMedium);
               },
             ),
+            if (here)
+              StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                stream: roomsCol
+                    .doc(widget.roomId)
+                    .collection('checkins')
+                    .doc(uid)
+                    .snapshots(),
+                builder: (context, cs) {
+                  final exp = ts(cs.data?.data()?['expiresAt']);
+                  if (exp == null) return const SizedBox.shrink();
+                  final left = exp.difference(DateTime.now());
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                        left.isNegative
+                            ? 'Your check-in has expired'
+                            : 'Your check-in expires in ${fmtRemaining(left)}',
+                        style: t.textTheme.bodyMedium),
+                  );
+                },
+              ),
             const SizedBox(height: 24),
             if (here)
               FilledButton.tonal(
