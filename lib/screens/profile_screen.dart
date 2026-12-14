@@ -1,6 +1,7 @@
 // Screen 3: profile setup / edit — courses, weekly availability, contact
 // preference (F1). Availability is private; only free/busy is public.
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -165,6 +166,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               Text('Demo data', style: t.textTheme.titleSmall),
               const Text(
                   'Rooms are synthetic. Occupancy comes from check-ins in this app, not campus sensors.'),
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: const Text('Developer tools'),
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.bug_report_outlined),
+                    title: const Text('Force test crash'),
+                    subtitle: const Text('Sends a crash report to Firebase Crashlytics'),
+                    onTap: () => FirebaseCrashlytics.instance.crash(),
+                  ),
+                ],
+              ),
             ],
           ],
         ),
