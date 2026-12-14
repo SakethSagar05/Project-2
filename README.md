@@ -21,7 +21,7 @@ Security rules, emulator tests, this README and the APK release are shared work.
 | --- | --- | --- |
 | Proposal | `docs/FocusNFlow_Proposal.pdf` | Submitted Nov 22, 2026 |
 | Signed team acknowledgment | `docs/FocusNFlow_Team_Acknowledgment.pdf` (replace with the signed scan) | Nov 22, 2026 |
-| Presentation deck (PowerPoint) | `docs/FocusNFlow_SakethSai_Deck.pptx` (18 slides incl. 4 demo slides with screenshots from the live app, speaker notes) | Dec 13, 2026 |
+| Presentation deck (PowerPoint) | `docs/FocusNFlow_SakethSai_Deck.pptx` (18 slides incl. 4 demo slides, word-for-word speaker notes; script also in `docs/presentation-script.md`) | Dec 13, 2026 |
 | Tested APK | GitHub Release `v1.0-final` | Due Dec 13, 2026 |
 | Demo video (20–25 min) | _Link added before submission_ | Due Dec 13, 2026 |
 
@@ -174,7 +174,7 @@ flutter test test/planner_eval_test.dart     # F7 evaluation table → docs/plan
 | T7 | Task exceeds free time | `planner_eval_test.dart` scenario 8 |
 | T8 | Chat message sent offline | Manual demo: *Pending…* then delivered |
 
-Security rules are tested in the Firestore emulator with owner, member and non-member accounts: **29 tests** covering T2, T3, session acceptance, timer authority, check-ins and privacy.
+Security rules are tested in the Firestore emulator with owner, member and non-member accounts: **32 tests** covering T2, T3, group rename, session acceptance, timer authority, check-ins and privacy.
 
 ```bash
 cd rules-test && npm install
