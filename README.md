@@ -57,245 +57,161 @@ Group study breaks down at three points:
 
 | ID | Challenge | Approach |
 | --- | --- | --- |
-| C1 | Real-time occupancy tracking | Check-ins with expiry; scheduled Cloud Function clears expired check-ins; `occupancyUpdatedAt` drives a *Stale* badge |
+| C1 | Real-time occupancy tracking | Check-ins expire after 2 h; opening a room clears expired check-ins (rules allow deleting only *expired* ones); `occupancyUpdatedAt` older than 15 min shows *Stale*, never a false *Available* |
 | C2 | Course-centric data organization | Groups keyed by `courseCode`; profile courses drive group search and planner task tags |
-| C3 | Coordinating group schedules | Free/busy overlap of members' availability; conflicts checked server-side on accept |
-| C4 | Synchronized shared timer | Server stores `startedAt`, `elapsedMs`, `state`; clients compute remaining time using the server-time offset |
+| C3 | Coordinating group schedules | Proposal checks every member's public free/busy blocks and names who is busy (never why); accepting is blocked if it overlaps a session you already accepted, naming the clash |
+| C4 | Synchronized shared timer | Timer doc stores `startedAt`, `elapsedMs`, `state` as server timestamps; rules check them against `request.time`; each client measures its clock offset to the server and computes remaining time from it |
 
 > **Disclosure:** there is no real campus sensor or booking integration. Room data is seeded and occupancy comes from user check-ins. All demo accounts and data are synthetic.
 
 ---
 
-## Tech stack
+## What was built vs. the proposal
 
-| Layer | Choice |
-| --- | --- |
-| UI | Flutter 3.x (Dart), Material 3 |
-| State management | Riverpod |
-| Navigation | go_router (with push-notification deep links) |
-| Backend | Firebase Auth, Cloud Firestore, Cloud Storage, Cloud Messaging, Cloud Functions, Remote Config, Analytics, Crashlytics (App Check as a stretch goal) |
-| Server logic | Cloud Functions — TypeScript, Node 20 |
-| Maps | google_maps_flutter (list view fallback) |
-| Testing | flutter_test, fake_cloud_firestore, Firebase Emulator Suite |
-| AI logic | On-device, rule-based constraint scheduler in Dart (no external AI API) |
+We built the core loop end to end. The table is honest about what was cut, so nothing in the demo claims a service we did not ship.
 
-### Firebase services
-
-| # | Service | Use in FocusNFlow |
+| Area | Status | Notes |
 | --- | --- | --- |
-| 1 | Authentication | Email/password + Google; roles `student`, `admin`; password reset |
-| 2 | Cloud Firestore | Users, rooms, groups, messages, sessions, timers, tasks, plans |
-| 3 | Cloud Storage | Profile photos and group banners, with upload progress and size/type rules |
-| 4 | Cloud Messaging | Topic per group (`group_<id>`); session alerts deep-link to the session |
-| 5 | Cloud Functions | `onSessionWrite`, `onGroupJoin`, `timerControl` (callable), `expireStaleOccupancy` (scheduled) |
-| 6 | Remote Config | `planner_enabled`, `stale_minutes`, seasonal theme |
-| 7 | Analytics | `room_checkin`, `group_join`, `session_accept`, `timer_start`, `plan_generated`; join → session → timer funnel |
-| 8 | Crashlytics | Debug-only "force test crash" |
-| 9 | App Check (stretch) | Play Integrity for Firestore and Storage |
+| F1 Auth & profile | ✅ Built | Email/password, password reset, inline validation, courses, weekly availability grid, contact preference, persists across relaunch |
+| F1 Google sign-in | ❌ Cut | Needs SHA-1 registration; dropped for time |
+| F2 Rooms + C1 occupancy | ✅ Built | Filters (seats, amenities, available now); Available / Full / Stale / Unknown / Unavailable; 2 h check-in expiry; one check-in per user |
+| F3 Groups + C2 | ✅ Built | Create/join by course, my courses ranked first, capacity enforced by **security rules**, owner removal, member exit, "Join to view" for non-members |
+| F4 Chat | ✅ Built | Members only (rules), ordered by server timestamp, *Pending…* while offline, *message removed* on delete |
+| F5 Sessions + C3 | ✅ Built (partial) | Propose / accept / decline / revise / cancel; conflict box names busy members and your clashing session. **No FCM push**: members see changes live in the group screen |
+| F6 Shared timer + C4 | ✅ Built | Start / pause / resume / end for everyone, presence count, *Reconnecting…* banner, clock-offset resync on reconnect |
+| F7 AI planner | ✅ Built | On-device planner vs deadline-first, 8 scenarios, metrics, failure case, live daily-cap variation, deadline-first fallback on error |
+| Analytics | ✅ Built | `room_checkin`, `group_join`, `session_accept`, `timer_start`, `plan_generated` |
+| Cloud Functions | ❌ Replaced | Project is on the free **Spark** plan, which cannot deploy Functions. Server-side enforcement moved into `firestore.rules` (see below) |
+| Storage, FCM, Remote Config, Crashlytics, Maps, App Check | ❌ Cut | Not shipped. Planner fallback is triggered by planner errors instead of a Remote Config flag |
+
+### Why rules instead of Cloud Functions
+
+On the Spark plan the security rules are the server-side authority. They run on Google's servers and validate every write, so a modified client still cannot:
+
+- **overfill a group**: a join must add exactly the caller, increase `memberCount` by 1, and keep it ≤ `capacity` (T3);
+- **read a group's chat or sessions without membership** (T2);
+- **fake timer progress**: `startedAt` / `updatedAt` must equal `request.time`, and a pause must report elapsed time within 3 s of `elapsed + (request.time − startedAt)`;
+- **raise a room's occupancy** without creating their own check-in in the same write.
+
+The session-overlap check (T5) runs on the client before accepting; rules cannot query other documents to compare time ranges. With Blaze this check would move into `onSessionWrite`.
+
+> **Disclosure:** there is no campus sensor or booking integration. Rooms are synthetic (seeded from the app's *Load synthetic demo rooms* button), and occupancy comes from in-app check-ins. All accounts and data are synthetic.
 
 ---
 
-## Featured AI Logic — Study Sequence Planner
+## Tech stack (as built)
+
+| Layer | Choice |
+| --- | --- |
+| UI | Flutter 3.47 (Dart), Material 3 |
+| State | Riverpod (`authProvider`, `meProvider`) + Firestore streams |
+| Navigation | Navigator + bottom `NavigationBar` (go_router dropped, since there are no push deep links without FCM) |
+| Backend | Firebase Auth, Cloud Firestore (offline persistence on), Analytics |
+| Server authority | `firestore.rules` |
+| AI logic | `lib/planner/planner.dart`, a pure-Dart, on-device constraint scheduler |
+| Tests | `flutter_test` |
+
+---
+
+## Featured AI Logic — Study Sequence Planner (F7)
 
 | Item | Definition |
 | --- | --- |
-| Inputs | Tasks (title, course, deadline, estimated hours, priority 1–3), weekly availability, accepted group sessions (busy), horizon (default 7 days), daily cap (default 6 h) |
-| Output | Ordered study blocks, unscheduled tasks with reasons, metrics panel, one-line explanation per block |
-| Method | Urgency + priority scoring, tasks split into 30–90 min chunks, placed to keep daily load balanced without passing deadlines or the daily cap, then a repair pass on the busiest day |
-| Baseline | Deadline-first: sort by deadline, fill the earliest free slots |
-| Test data | 8 fixed synthetic scenarios in `test/planner_scenarios/` |
-| Metrics | Conflicts · Deadline misses · Workload balance (std. dev. of daily hours) · Uncovered hours |
-| Failure case | Scenario 8 — total hours exceed free time |
-| Fallback | Unfittable tasks listed as *Unscheduled* with the shortfall; missing estimate defaults to 2 h (marked *estimated*); if disabled via Remote Config or on error, the deadline-first list is shown |
-| Privacy | Runs on device; data stays in the owner's Firestore path; nothing sent to external AI services |
+| Inputs | Tasks (title, course, deadline, estimated hours, priority 1 = high … 3 = low), weekly availability, accepted group sessions (busy), 7-day horizon, daily cap (default 6 h, adjustable live) |
+| Output | Study blocks (task, date, start, end), each with a one-line reason; unscheduled tasks with shortfall, reason and suggestion; metrics panel |
+| Method | Score = (hours needed ÷ free hours before deadline) × priority weight. Tasks split into 30–90 min chunks; each chunk goes to the lightest day that respects the deadline and cap; a repair pass moves chunks off the busiest day |
+| Baseline | Deadline-first: sort by deadline, fill the earliest free slots, no balancing, no deadline check |
+| Test data | 8 synthetic JSON scenarios in `test/planner_scenarios/` |
+| Metrics | Conflicts · Deadline misses · Balance (std-dev of daily hours) · Uncovered hours |
+| Failure case | Scenario 8: the AI plan drops 9.5 h and says why; the baseline schedules 6 blocks past their deadlines |
+| Fallback | Missing estimate → 2 h, block marked *estimated*; past deadline → unscheduled; planner error → deadline-first list |
+| Privacy | Runs on device; tasks and plans stay under `users/{uid}`; no external AI service |
 
-Results are produced by `test/planner_eval_test.dart` so they can be re-run. Effort values are user estimates, not measured cognitive load.
+Full results: [`docs/planner_results.md`](docs/planner_results.md), regenerated by `flutter test test/planner_eval_test.dart`.
 
 ---
 
 ## Getting started
 
-### Prerequisites
-
-- Flutter SDK **3.x** — record the exact version here once fixed: `Flutter X.Y.Z • Dart X.Y.Z`
-- Android Studio with an Android emulator (API 34 recommended) or a physical Android device
-- Node.js 20 and the Firebase CLI: `npm install -g firebase-tools`
-- FlutterFire CLI: `dart pub global activate flutterfire_cli`
-
-Check your setup:
-
-```bash
-flutter doctor
-flutter devices
-```
-
-### 1. Clone
-
 ```bash
 git clone https://github.com/SakethSagar05/Project-2.git
 cd Project-2
-```
-
-### 2. Connect Firebase (secrets are not committed)
-
-`google-services.json`, `firebase_options.dart` and any service-account keys are **git-ignored**. Ask a team member for access to the Firebase project, then:
-
-```bash
-firebase login
-flutterfire configure --project=<firebase-project-id>
-```
-
-This generates `lib/firebase_options.dart` and `android/app/google-services.json` locally.
-
-### 3. Install and run
-
-```bash
 flutter pub get
-flutter analyze
+```
+
+Firebase config is **not committed**. Either run `flutterfire configure --project=project-2-ea251`, or download `google-services.json` for package `com.focusnflow.focusnflow` from the Firebase console into `android/app/` and create `lib/firebase_options.dart` from it.
+
+Deploy the rules (Firebase console → Firestore → Rules, paste `firestore.rules`, Publish; or `firebase deploy --only firestore:rules`), then:
+
+```bash
 flutter run
+flutter build apk --release   # build/app/outputs/flutter-apk/app-release.apk
 ```
 
-If several devices are connected: `flutter run -d <device-id>`.
-
-### 4. Cloud Functions
-
-```bash
-cd functions
-npm install
-npm run build
-firebase deploy --only functions
-```
-
-### 5. Seed demo data (synthetic only)
-
-```bash
-cd functions
-npm run seed   # loads demo rooms and test accounts into the emulator
-```
-
-### Demo accounts
-
-Test accounts (owner, member, nonmember) are created by the seed script in the emulator. Credentials for the graded APK will be shared privately with the grader, not in this repository.
+First run: register, fill in your profile, then on **Rooms** tap *Load synthetic demo rooms*.
 
 ---
 
 ## Testing
 
 ```bash
-# Unit and widget tests
-flutter test
-
-# AI planner evaluation (prints the planner vs deadline-first table)
-flutter test test/planner_eval_test.dart
-
-# Security rules and functions against the emulator
-firebase emulators:start
-cd functions && npm test
+flutter test                                 # all unit tests
+flutter test test/planner_eval_test.dart     # F7 evaluation table → docs/planner_results.md
 ```
 
-Planned test cases:
-
-| ID | Case | Expected |
+| ID | Case | How it is verified |
 | --- | --- | --- |
-| T1 | Invalid email / short password | Inline error, no account |
-| T2 | Nonmember opens group chat | Rules deny; "Join to view" |
-| T3 | 7th user joins a group of 6 | Rejected; count stays 6 |
-| T4 | Occupancy updated 20 min ago | Shows *Stale* |
-| T5 | Accept an overlapping session | Blocked; clash named |
-| T6 | Offline during running timer, then reconnect | Resyncs within 2 s |
-| T7 | Task exceeds free time before deadline | Listed as unscheduled with reason |
-| T8 | Send chat message offline | Pending, delivered in order on reconnect |
+| T1 | Invalid email / 5-char password | `test/logic_test.dart` + inline form errors |
+| T2 | Non-member opens group chat | Rules deny; app shows "Join to view" (manual demo) |
+| T3 | 7th user joins a group of 6 | Join button disabled, transaction throws "Group is full", rules reject (manual demo) |
+| T4 | Occupancy updated 20 min ago | `logic_test.dart`: shows *Stale* |
+| T5 | Accept an overlapping session | `logic_test.dart` (clash named) + manual demo |
+| T6 | Timer remaining time after reconnect | `logic_test.dart` timer maths + two-device / airplane-mode demo |
+| T7 | Task exceeds free time | `planner_eval_test.dart` scenario 8 |
+| T8 | Chat message sent offline | Manual demo: *Pending…* then delivered |
 
-> Only report results that were actually run.
+Rules emulator tests were **not** written; T2/T3 are shown live against the deployed rules.
 
 ---
 
-## Project structure (planned)
+## Project structure
 
 ```
 lib/
-  main.dart
-  app/            # router, theme, Remote Config bootstrap
-  features/
-    auth/         # F1
-    profile/      # F1 availability, contact preferences
-    rooms/        # F2, C1
-    groups/       # F3, C2
-    chat/         # F4
-    sessions/     # F5, C3
-    timer/        # F6, C4
-    planner/      # F7 — scheduler, baseline, metrics
-  services/       # Firestore, Storage, FCM, Analytics wrappers
+  main.dart                 auth gate, bottom navigation, error helpers
+  firebase_options.dart     (gitignored)
+  data/repo.dart            all Firestore reads/writes + analytics events
+  logic/logic.dart          validation, room status, conflicts, timer maths
+  planner/planner.dart      F7 planner + deadline-first baseline + metrics
+  planner/scenario.dart     scenario JSON loader
+  screens/                  auth, profile, rooms, groups (+chat), session (+timer), planner
 test/
-  planner_scenarios/   # 8 fixed JSON scenarios
+  logic_test.dart
   planner_eval_test.dart
-functions/
-  src/                 # onSessionWrite, onGroupJoin, timerControl, expireStaleOccupancy
+  planner_scenarios/        8 fixed scenarios
 firestore.rules
-storage.rules
-firestore.indexes.json
+firebase.json
 docs/
 ```
 
----
-
 ## Data model (Firestore)
 
-| Collection | Key fields | Access |
+| Collection | Key fields | Access (enforced in rules) |
 | --- | --- | --- |
-| `users/{uid}` | name, email, courses[], availability, contactPrefs, role, fcmTokens[] | Owner only |
-| `publicProfiles/{uid}` | displayName, photoUrl, courses[] | Signed-in read |
-| `rooms/{roomId}` | name, building, capacity, amenities[], occupancy, occupancyUpdatedAt, status | Signed-in read; writes via function |
-| `rooms/{roomId}/checkins/{uid}` | checkedInAt, expiresAt | Owner creates/deletes own |
-| `groups/{groupId}` | courseCode, name, ownerId, capacity, memberCount, memberIds[] | Signed-in read; owner update; capacity via function |
-| `groups/{groupId}/messages/{msgId}` | senderId, text, createdAt, deleted | Members only |
-| `groups/{groupId}/sessions/{sessionId}` | roomId, start, end, proposedBy, status, acceptedBy[] | Members read; proposer/owner write |
-| `timers/{sessionId}` | state, startedAt, pausedAt, elapsedMs, durationMs, updatedBy | Members read; writes via `timerControl` only |
-| `users/{uid}/tasks/{taskId}` | title, courseCode, deadline, estHours, priority | Owner only |
-| `users/{uid}/plans/{planId}` | generatedAt, blocks[], unscheduled[], metrics | Owner only |
-
----
-
-## Security
-
-- Firestore and Storage rules deny by default; every rule checks `request.auth.uid` and group membership.
-- Capacity, conflict and timer changes run in Cloud Functions transactions, so a modified client cannot overfill a group or fake timer state.
-- Availability, tasks and plans are readable only by their owner; other members see only free/busy overlap.
-- No API keys, service-account files, keystores or `google-services.json` are committed (see `.gitignore`).
-- Rules are tested in the Emulator Suite with owner, member and nonmember accounts.
-
----
-
-## Workflow
-
-- One branch per task: `feature/<short-name>` from an up-to-date `main`.
-- Small, descriptive commits; every feature has a GitHub issue (F1–F7, C1–C4).
-- Open a pull request describing what changed, why, and how it was tested; the other member reviews before merge.
-- Never force-push to `main`.
-
-```bash
-git switch main
-git pull --ff-only
-git switch -c feature/room-discovery
-# ...commit work...
-git push -u origin HEAD
-```
-
-### Milestones
-
-| Tag | Target date | Scope |
-| --- | --- | --- |
-| `v0.1-foundation` | Nov 25, 2026 | Firebase setup, auth, schema, rules draft, navigation, seeded rooms |
-| `v0.2-core` | Dec 2, 2026 | Rooms, groups, basic sessions, Storage, real-time sync |
-| `v0.3-feature-complete` | Dec 9, 2026 | Chat, conflict function, FCM, shared timer, AI planner + evaluation, tests |
-| `v1.0-final` | Dec 13, 2026 | Analytics, Crashlytics, Remote Config toggle, edge cases, deck, video, APK |
-
----
+| `users/{uid}` (+ `tasks`, `plans`, `meta`) | name, email, courses[], availability[], contactPrefs, role, checkedInRoomId | Owner only; role immutable |
+| `publicProfiles/{uid}` | displayName, courses[], freeBlocks[] | Signed-in read; owner write |
+| `rooms/{roomId}` | name, building, capacity, amenities[], occupancy, occupancyUpdatedAt, status | Signed-in read; occupancy ±1 only, +1 tied to own check-in |
+| `rooms/{roomId}/checkins/{uid}` | uid, checkedInAt, expiresAt (≤ 3 h) | Owner creates; owner or anyone-if-expired deletes |
+| `groups/{groupId}` | courseCode, name, ownerId, capacity, memberCount, memberIds[], memberNames | Signed-in read; join/leave/remove validated |
+| `groups/{groupId}/messages/{id}` | senderId, text, createdAt, deleted | Members only |
+| `groups/{groupId}/sessions/{id}` | start, end, room, proposedBy, status, acceptedBy[] | Members; proposer/owner edit; members accept/decline only themselves |
+| `timers/{sessionId}` (+ `presence`) | groupId, state, startedAt, elapsedMs, durationMs, updatedBy | Members; transitions validated against `request.time` |
 
 ## Known limitations
 
 - Occupancy depends on students checking in and out; it is not sensor data.
-- Android only for the graded build.
-- Planner effort values are user estimates, not measured workload or medical guidance.
+- No push notifications; session changes appear live in the app only.
+- Session-overlap checks run on the client (see *Why rules instead of Cloud Functions*).
+- Android only. Planner hours are user estimates, not measured workload.
 
-Design changes after wireframe review are tracked in [`docs/design-log.md`](docs/design-log.md).
+Design changes are tracked in [`docs/design-log.md`](docs/design-log.md).

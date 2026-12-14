@@ -17,3 +17,15 @@ After Week 1, two classmates walk through five tasks:
 5. Enter five tasks and generate a study plan.
 
 Record what confused them and what changed here.
+
+## Changes during the build (Dec 13, 2026)
+
+| Date | Screen | Change | Reason | Owner |
+| --- | --- | --- | --- | --- |
+| Dec 13, 2026 | All | Cloud Functions replaced by Firestore security rules (capacity, membership, timer) | Project is on the Spark plan, which cannot deploy Functions | Saketh, Sai |
+| Dec 13, 2026 | Sign in | Google sign-in removed; email/password + reset kept | Needs SHA-1 setup; time | Sai |
+| Dec 13, 2026 | Rooms | Map view dropped, list only; "Available now" filter added | Maps API key + time; list answers "where can I sit" faster | Sai |
+| Dec 13, 2026 | Profile | Availability as a 7 × 3 grid (morning / afternoon / evening) | Faster to fill than a free-form time picker | Sai |
+| Dec 13, 2026 | Session scheduler | Conflict box names busy members but not the reason | Privacy: others see free/busy only | Saketh |
+| Dec 13, 2026 | Focus timer | Added clock-offset display and "Reconnecting…" banner | Makes the server-authoritative sync visible in the demo | Saketh |
+| Dec 13, 2026 | Planner | Daily-cap slider regenerates on release | Live input variation required for Featured AI Logic | Saketh |
