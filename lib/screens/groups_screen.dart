@@ -324,7 +324,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         child: GestureDetector(
                           onLongPress: mine && !deleted
                               ? () => deleteMessage(widget.groupId, d.id)
-                                  .catchError((e) => showError(context, e))
+                                      .catchError((Object e) {
+                                    if (context.mounted) showError(context, e);
+                                  })
                               : null,
                           child: Container(
                             margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),

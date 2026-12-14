@@ -81,7 +81,10 @@ class _RoomsScreenState extends State<RoomsScreen> {
                 const Text('No rooms yet.'),
                 const SizedBox(height: 8),
                 FilledButton(
-                  onPressed: () => seedRooms().catchError((e) => showError(context, e)),
+                  onPressed: () => seedRooms().catchError((Object e) {
+                    // The screen may be gone by the time the write fails.
+                    if (context.mounted) showError(context, e);
+                  }),
                   child: const Text('Load synthetic demo rooms'),
                 ),
               ]),
