@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../data/config.dart';
 import '../data/repo.dart';
 import '../logic/logic.dart';
 import '../main.dart';
@@ -23,11 +24,30 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
   PlanResult? _ai;
   PlanResult? _base;
   String? _error;
+  List<PlanTask>? _lastTasks;
+  List<WeeklyBlock>? _lastAvailability;
 
   @override
   void initState() {
     super.initState();
     _loadBusy();
+    configVersion.addListener(_onConfig);
+  }
+
+  @override
+  void dispose() {
+    configVersion.removeListener(_onConfig);
+    super.dispose();
+  }
+
+  // Remote Config planner_enabled flips live: regenerate with the new mode.
+  void _onConfig() {
+    if (!mounted) return;
+    if (_lastTasks != null) {
+      _generate(_lastTasks!, _lastAvailability!);
+    } else {
+      setState(() {});
+    }
   }
 
   Future<void> _loadBusy() async {
@@ -45,8 +65,18 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
       busy: _busy.map((b) => TimeRange(b.start, b.end, label: b.label)).toList(),
       maxHoursPerDay: _cap,
     );
+    _lastTasks = tasks;
+    _lastAvailability = availability;
     setState(() {
       _base = planDeadlineFirst(input);
+      if (!plannerEnabled) {
+        // Remote Config kill switch: fall back to the non-AI baseline.
+        _ai = null;
+        _showAi = false;
+        _error = 'AI planner is turned off (Remote Config planner_enabled = false). '
+            'Showing the deadline-first list.';
+        return;
+      }
       try {
         _ai = planSmart(input);
         _error = null;
@@ -56,7 +86,8 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
         _error = 'Planner error, so showing deadline-first instead: $e';
       }
     });
-    if (save && _ai != null) savePlan(_ai!).catchError((_) {});
+    final toSave = _ai ?? _base;
+    if (save && toSave != null) savePlan(toSave).catchError((_) {});
   }
 
   Future<void> _addTask(List<String> courses) async {
@@ -221,14 +252,15 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
               ),
             if (shown != null) ...[
               const SizedBox(height: 12),
-              SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: true, label: Text('AI plan')),
-                  ButtonSegment(value: false, label: Text('Deadline-first')),
-                ],
-                selected: {_showAi},
-                onSelectionChanged: (s) => setState(() => _showAi = s.first),
-              ),
+              if (_ai != null)
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: true, label: Text('AI plan')),
+                    ButtonSegment(value: false, label: Text('Deadline-first')),
+                  ],
+                  selected: {_showAi},
+                  onSelectionChanged: (s) => setState(() => _showAi = s.first),
+                ),
               const SizedBox(height: 12),
               _MetricsCard(ai: _ai, base: _base!),
               for (final u in shown.unscheduled)

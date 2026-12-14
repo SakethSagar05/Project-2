@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'data/config.dart';
 import 'data/repo.dart';
 import 'firebase_options.dart';
 import 'screens/auth_screen.dart';
@@ -17,6 +18,7 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   // Offline cache: queued writes (chat T8) survive network loss.
   FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: true);
+  await initRemoteConfig();
   runApp(const ProviderScope(child: FocusNFlowApp()));
 }
 
@@ -34,14 +36,20 @@ class FocusNFlowApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'FocusNFlow',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF2F6FDE),
-        useMaterial3: true,
+    // Remote Config seasonal_theme: "winter" switches the seed colour live.
+    return ValueListenableBuilder<int>(
+      valueListenable: configVersion,
+      builder: (context, _, _) => MaterialApp(
+        title: 'FocusNFlow',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorSchemeSeed: seasonalTheme == 'winter'
+              ? const Color(0xFF5BA4CF)
+              : const Color(0xFF2F6FDE),
+          useMaterial3: true,
+        ),
+        home: const AuthGate(),
       ),
-      home: const AuthGate(),
     );
   }
 }
