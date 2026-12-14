@@ -50,3 +50,6 @@ functions/lib/
 .env
 .env.*
 !.env.example
+
+# Kotlin/Gradle session files
+android/.kotlin/
