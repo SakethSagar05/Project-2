@@ -141,7 +141,7 @@ First the conflict. I'll tap Propose.
 
 [Tap Propose.]
 
-The default time is one I've marked busy, so before I send anything the app shows the red box: Saketh is not free at this time. Nobody had to message anyone to find that out.
+The default time overlaps a session I already accepted, so before I send anything the app shows the red box and names the clash: you already accepted Finals Study Crew at six PM. Nobody had to message anyone to find that out.
 
 [Tap Back. Tap Focus timer on the session.]
 
