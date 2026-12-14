@@ -118,6 +118,7 @@ class _GroupsScreenState extends ConsumerState<GroupsScreen> {
                         subtitle: Text(
                             '${d['courseCode']} · ${d['memberCount']}/${d['capacity']} members'
                             '${rank(d) == 0 ? ' · Joined' : ''}'
+                            '${d['ownerId'] == uid ? ' · Owner' : ''}'
                             '${d['memberCount'] >= d['capacity'] && rank(d) != 0 ? ' · Full' : ''}'),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => Navigator.push(
