@@ -165,6 +165,23 @@ class GroupDetailScreen extends ConsumerWidget {
     await _act(context, () => renameGroup(groupId, newName), 'Group renamed');
   }
 
+  /// Yes/no dialog used before destructive actions (leave, remove member).
+  Future<bool> _confirm(
+      BuildContext context, String title, String body, String action) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(action)),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
   Future<void> _act(BuildContext context, Future<void> Function() f, [String? ok]) async {
     try {
       await f();
@@ -272,8 +289,13 @@ class GroupDetailScreen extends ConsumerWidget {
                     ? IconButton(
                         tooltip: 'Remove member',
                         icon: const Icon(Icons.person_remove_outlined),
-                        onPressed: () => _act(context, () => removeMember(groupId, m),
-                            'Removed ${names[m] ?? 'member'}'),
+                        onPressed: () async {
+                          final go = await _confirm(context, 'Remove member?',
+                              'Remove ${names[m] ?? 'member'} from this group?', 'Remove');
+                          if (!go || !context.mounted) return;
+                          await _act(context, () => removeMember(groupId, m),
+                              'Removed ${names[m] ?? 'member'}');
+                        },
                       )
                     : null,
               ),
@@ -282,6 +304,9 @@ class GroupDetailScreen extends ConsumerWidget {
                 icon: const Icon(Icons.exit_to_app),
                 label: const Text('Leave group'),
                 onPressed: () async {
+                  final go = await _confirm(context, 'Leave group?',
+                      'You will lose access to the chat and sessions until you rejoin.', 'Leave');
+                  if (!go || !context.mounted) return;
                   await _act(context, () => removeMember(groupId, uid), 'You left the group');
                   if (context.mounted) Navigator.pop(context);
                 },
