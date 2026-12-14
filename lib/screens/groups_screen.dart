@@ -186,6 +186,7 @@ class GroupDetailScreen extends ConsumerWidget {
         final ids = List<String>.from(g['memberIds']);
         final names = Map<String, dynamic>.from(g['memberNames'] ?? {});
         final isMember = ids.contains(uid);
+        // Owner = the user who created the group; used to show rename/remove controls.
         final isOwner = g['ownerId'] == uid;
         final full = (g['memberCount'] as num) >= (g['capacity'] as num);
         final t = Theme.of(context);
