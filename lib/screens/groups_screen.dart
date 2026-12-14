@@ -140,6 +140,30 @@ class GroupDetailScreen extends ConsumerWidget {
   final String groupId;
   const GroupDetailScreen({super.key, required this.groupId});
 
+  /// Owner-only rename dialog (rules reject anyone else).
+  Future<void> _rename(BuildContext context, String current) async {
+    final ctrl = TextEditingController(text: current);
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Rename group'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          maxLength: 60,
+          decoration: const InputDecoration(labelText: 'Group name'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(c, ctrl.text), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (newName == null || newName.trim() == current || !context.mounted) return;
+    await _act(context, () => renameGroup(groupId, newName), 'Group renamed');
+  }
+
   Future<void> _act(BuildContext context, Future<void> Function() f, [String? ok]) async {
     try {
       await f();
@@ -166,7 +190,17 @@ class GroupDetailScreen extends ConsumerWidget {
         final full = (g['memberCount'] as num) >= (g['capacity'] as num);
         final t = Theme.of(context);
         return Scaffold(
-          appBar: AppBar(title: Text(g['name'] as String)),
+          appBar: AppBar(
+            title: Text(g['name'] as String),
+            actions: [
+              if (isOwner)
+                IconButton(
+                  tooltip: 'Rename group',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => _rename(context, g['name'] as String),
+                ),
+            ],
+          ),
           body: ListView(padding: const EdgeInsets.all(16), children: [
             Text('${g['courseCode']} · ${g['memberCount']} of ${g['capacity']} members · Owner: ${g['ownerName']}'),
             const SizedBox(height: 8),

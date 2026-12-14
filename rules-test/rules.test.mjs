@@ -117,6 +117,15 @@ describe('T3 group capacity and membership', () => {
   test('cannot raise capacity as a non-owner', async () => {
     await assertFails(updateDoc(doc(db(MEMBER), 'groups/g1'), { capacity: 50 }));
   });
+  test('owner can rename the group', async () => {
+    await assertSucceeds(updateDoc(doc(db(OWNER), 'groups/g1'), { name: 'CSC 4360 Finals Crew' }));
+  });
+  test('member cannot rename the group', async () => {
+    await assertFails(updateDoc(doc(db(MEMBER), 'groups/g1'), { name: 'Hijacked' }));
+  });
+  test('owner rename cannot sneak in a capacity change', async () => {
+    await assertFails(updateDoc(doc(db(OWNER), 'groups/g1'), { name: 'Bigger', capacity: 50 }));
+  });
   test('member can leave', async () => {
     await assertSucceeds(updateDoc(doc(db(MEMBER), 'groups/g1'), {
       memberIds: arrayRemove(MEMBER), memberCount: increment(-1),
