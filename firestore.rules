@@ -1,0 +1,174 @@
+rules_version = '2';
+
+// FocusNFlow security rules. Default deny. On the Spark plan (no Cloud
+// Functions) these rules are the server-side authority for group capacity,
+// membership, check-ins and the shared timer: they validate every write
+// against request.time and the stored document, so a modified client cannot
+// overfill a group or fake timer progress.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function n() { return request.resource.data; }
+    function o() { return resource.data; }
+    function onlyChanged(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    function group(gid) { return get(/databases/$(db)/documents/groups/$(gid)).data; }
+    function isMember(gid) { return signedIn() && me() in group(gid).memberIds; }
+
+    // ------------------------------------------------------------ users
+    match /users/{uid} {
+      allow read: if signedIn() && me() == uid;
+      allow create: if signedIn() && me() == uid && n().role == 'student';
+      // Role can never be changed from the client.
+      allow update: if signedIn() && me() == uid && n().role == o().role;
+
+      match /{sub}/{doc} {          // tasks, plans, meta (owner only)
+        allow read, write: if signedIn() && me() == uid;
+      }
+    }
+
+    match /publicProfiles/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && me() == uid
+        && n().keys().hasOnly(['displayName', 'courses', 'freeBlocks']);
+    }
+
+    // ------------------------------------------------------------ rooms
+    match /rooms/{roomId} {
+      allow read: if signedIn();
+      // Synthetic demo rooms can be seeded with zero occupancy only.
+      allow create: if signedIn() && n().occupancy == 0
+        && n().capacity is int && n().capacity > 0 && n().capacity <= 50;
+      allow update: if signedIn()
+        && onlyChanged(['occupancy', 'occupancyUpdatedAt'])
+        && n().occupancyUpdatedAt == request.time
+        && n().occupancy >= 0 && n().occupancy <= o().capacity
+        && (
+          // +1 only together with creating my own check-in
+          (n().occupancy == o().occupancy + 1
+             && existsAfter(/databases/$(db)/documents/rooms/$(roomId)/checkins/$(me()))
+             && !exists(/databases/$(db)/documents/rooms/$(roomId)/checkins/$(me())))
+          || n().occupancy == o().occupancy - 1
+        );
+
+      match /checkins/{u} {
+        allow read: if signedIn();
+        allow create: if signedIn() && me() == u && n().uid == u
+          && n().checkedInAt == request.time
+          && n().expiresAt > request.time
+          && n().expiresAt <= request.time + duration.value(3, 'h');
+        // Own check-out, or anyone may clear an expired check-in (C1).
+        allow delete: if signedIn() && (me() == u || o().expiresAt < request.time);
+      }
+    }
+
+    // ----------------------------------------------------------- groups
+    match /groups/{gid} {
+      allow read: if signedIn();  // summary only; chat/sessions are members-only
+      allow create: if signedIn() && n().ownerId == me()
+        && n().memberIds == [me()] && n().memberCount == 1
+        && n().capacity is int && n().capacity >= 2 && n().capacity <= 20;
+
+      allow update: if signedIn() && (
+        // Join: add exactly me, count +1, never past capacity (T3)
+        (!(me() in o().memberIds)
+          && onlyChanged(['memberIds', 'memberCount', 'memberNames'])
+          && n().memberIds.hasAll(o().memberIds)
+          && n().memberIds.size() == o().memberIds.size() + 1
+          && me() in n().memberIds
+          && n().memberCount == o().memberCount + 1
+          && n().memberCount <= o().capacity)
+        ||
+        // Leave (me) or owner removes someone: remove exactly one, owner stays
+        (onlyChanged(['memberIds', 'memberCount', 'memberNames'])
+          && o().memberIds.hasAll(n().memberIds)
+          && n().memberIds.size() == o().memberIds.size() - 1
+          && n().memberCount == o().memberCount - 1
+          && o().ownerId in n().memberIds
+          && (me() == o().ownerId || (me() in o().memberIds && !(me() in n().memberIds))))
+        ||
+        // Owner renames
+        (me() == o().ownerId && onlyChanged(['name']))
+      );
+
+      match /messages/{mid} {
+        allow read: if isMember(gid);   // T2: non-members denied
+        allow create: if isMember(gid) && n().senderId == me()
+          && n().createdAt == request.time
+          && n().text is string && n().text.size() > 0 && n().text.size() <= 1000
+          && n().deleted == false;
+        allow update: if isMember(gid) && o().senderId == me()
+          && onlyChanged(['deleted', 'text']) && n().deleted == true && n().text == '';
+      }
+
+      match /sessions/{sid} {
+        allow read: if isMember(gid);
+        allow create: if isMember(gid) && n().proposedBy == me()
+          && n().acceptedBy == [me()] && n().status == 'proposed'
+          && n().end > n().start;
+        allow update: if isMember(gid) && (
+          // proposer or owner: revise / cancel
+          ((o().proposedBy == me() || group(gid).ownerId == me())
+            && n().proposedBy == o().proposedBy && n().end > n().start
+            && n().status in ['proposed', 'revised', 'cancelled'])
+          ||
+          // any member: accept or decline for themselves only
+          (o().status != 'cancelled' && onlyChanged(['acceptedBy'])
+            && n().acceptedBy.toSet().difference(o().acceptedBy.toSet()).hasOnly([me()])
+            && o().acceptedBy.toSet().difference(n().acceptedBy.toSet()).hasOnly([me()]))
+        );
+      }
+    }
+
+    // ------------------------------------------------------------ timers
+    // Server-authoritative: start/resume times must equal request.time, and a
+    // pause must report elapsed time within 3 s of what the server computes.
+    match /timers/{sid} {
+      function validStart() {
+        return isMember(n().groupId)
+          && exists(/databases/$(db)/documents/groups/$(n().groupId)/sessions/$(sid))
+          && n().state == 'running' && n().elapsedMs == 0
+          && n().startedAt == request.time && n().updatedAt == request.time
+          && n().updatedBy == me()
+          && n().durationMs is int && n().durationMs >= 60000 && n().durationMs <= 14400000;
+      }
+      function serverElapsed() {
+        return o().elapsedMs + (request.time.toMillis() - o().startedAt.toMillis());
+      }
+
+      allow read: if signedIn() && (resource == null || isMember(o().groupId));
+      allow create: if signedIn() && validStart();
+      allow update: if signedIn() && isMember(o().groupId)
+        && n().groupId == o().groupId
+        && n().updatedAt == request.time && n().updatedBy == me()
+        && (
+          // restart after finished
+          ((o().state == 'done' || (o().state == 'running' && serverElapsed() >= o().durationMs))
+            && validStart())
+          ||
+          // pause
+          (o().state == 'running' && n().state == 'paused'
+            && onlyChanged(['state', 'elapsedMs', 'updatedAt', 'updatedBy'])
+            && math.abs(n().elapsedMs - serverElapsed()) <= 3000)
+          ||
+          // resume
+          (o().state == 'paused' && n().state == 'running'
+            && onlyChanged(['state', 'startedAt', 'updatedAt', 'updatedBy'])
+            && n().startedAt == request.time)
+          ||
+          // end
+          (o().state in ['running', 'paused'] && n().state == 'done'
+            && onlyChanged(['state', 'elapsedMs', 'updatedAt', 'updatedBy'])
+            && n().elapsedMs >= o().elapsedMs && n().elapsedMs <= o().durationMs)
+        );
+
+      match /presence/{u} {
+        allow read: if signedIn();
+        allow write: if signedIn() && me() == u && n().lastSeen == request.time;
+      }
+    }
+  }
+}
