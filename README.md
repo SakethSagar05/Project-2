@@ -24,6 +24,7 @@ Security rules, emulator tests, this README and the APK release are shared work.
 | Presentation deck (PowerPoint) | `docs/FocusNFlow_SakethSai_Deck.pptx` (18 slides incl. 4 demo slides, word-for-word speaker notes; script also in `docs/presentation-script.md`) | Dec 13, 2026 |
 | Tested APK | GitHub Release `v1.0-final` | Due Dec 13, 2026 |
 | Demo video (20–25 min) | _Link added before submission_ | Due Dec 13, 2026 |
+| AI usage log | `docs/AI_Usage_Log.md` | Dec 13, 2026 |
 
 ---
 
