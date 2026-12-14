@@ -320,6 +320,12 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
   Timer? _beat;
   int _minutes = 50;
   bool _wasOffline = false;
+  // Created once: build() runs every 250 ms for the countdown, and a new
+  // stream per build would resubscribe forever and never deliver data.
+  late final Stream<DocumentSnapshot<Map<String, dynamic>>> _timerStream =
+      timerRef(widget.sessionId).snapshots(includeMetadataChanges: true);
+  late final Stream<QuerySnapshot<Map<String, dynamic>>> _presenceStream =
+      timerRef(widget.sessionId).collection('presence').snapshots();
 
   @override
   void initState() {
@@ -375,7 +381,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('Focus · ${widget.title}')),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: timerRef(widget.sessionId).snapshots(includeMetadataChanges: true),
+        stream: _timerStream,
         builder: (context, snap) {
           if (snap.hasError) return Center(child: Text('Members only (${snap.error})'));
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
@@ -443,7 +449,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
               ),
               const SizedBox(height: 16),
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: timerRef(widget.sessionId).collection('presence').snapshots(),
+                stream: _presenceStream,
                 builder: (context, ps) {
                   final here = (ps.data?.docs ?? [])
                       .where((d) => (ts(d['lastSeen']) ?? DateTime(0))
