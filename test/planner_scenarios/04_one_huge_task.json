@@ -1,0 +1,80 @@
+{
+  "now": "2026-12-07T08:00:00",
+  "horizonDays": 7,
+  "maxHoursPerDay": 6,
+  "availability": [
+    {
+      "weekday": 1,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 2,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 3,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 4,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 5,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 1,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 2,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 3,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 4,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 5,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 6,
+      "start": "10:00",
+      "end": "14:00"
+    },
+    {
+      "weekday": 7,
+      "start": "12:00",
+      "end": "16:00"
+    }
+  ],
+  "busy": [],
+  "name": "04_one_huge_task",
+  "description": "One huge task (16 h) due Sunday",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Final project",
+      "course": "CSC 4360",
+      "deadline": "2026-12-13T23:59:00",
+      "estHours": 16,
+      "priority": 1
+    }
+  ]
+}

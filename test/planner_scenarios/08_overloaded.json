@@ -1,0 +1,104 @@
+{
+  "now": "2026-12-07T08:00:00",
+  "horizonDays": 7,
+  "maxHoursPerDay": 6,
+  "availability": [
+    {
+      "weekday": 1,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 2,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 3,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 4,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 5,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 1,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 2,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 3,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 4,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 5,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 6,
+      "start": "10:00",
+      "end": "14:00"
+    },
+    {
+      "weekday": 7,
+      "start": "12:00",
+      "end": "16:00"
+    }
+  ],
+  "busy": [],
+  "name": "08_overloaded",
+  "description": "Total hours exceed free time before deadlines (failure case)",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Capstone",
+      "course": "CSC 4360",
+      "deadline": "2026-12-09T23:59:00",
+      "estHours": 14,
+      "priority": 1
+    },
+    {
+      "id": "t2",
+      "title": "Midterm review",
+      "course": "MATH 2215",
+      "deadline": "2026-12-09T23:59:00",
+      "estHours": 8,
+      "priority": 2
+    },
+    {
+      "id": "t3",
+      "title": "Lab report",
+      "course": "PHYS 2211",
+      "deadline": "2026-12-11T23:59:00",
+      "estHours": 10,
+      "priority": 2
+    },
+    {
+      "id": "t4",
+      "title": "Essay",
+      "course": "ENGL 1102",
+      "deadline": "2026-12-10T23:59:00",
+      "estHours": 6,
+      "priority": 2
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "now": "2026-12-07T08:00:00",
+  "horizonDays": 7,
+  "maxHoursPerDay": 6,
+  "availability": [
+    {
+      "weekday": 1,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 2,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 3,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 4,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 5,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 1,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 2,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 3,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 4,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 5,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 6,
+      "start": "10:00",
+      "end": "14:00"
+    },
+    {
+      "weekday": 7,
+      "start": "12:00",
+      "end": "16:00"
+    }
+  ],
+  "busy": [
+    {
+      "start": "2026-12-08T09:00:00",
+      "end": "2026-12-08T12:00:00",
+      "label": "CSC 4360 group"
+    },
+    {
+      "start": "2026-12-08T14:00:00",
+      "end": "2026-12-08T16:00:00",
+      "label": "MATH group"
+    },
+    {
+      "start": "2026-12-09T09:00:00",
+      "end": "2026-12-09T12:00:00",
+      "label": "CSC 4360 group"
+    },
+    {
+      "start": "2026-12-09T14:00:00",
+      "end": "2026-12-09T18:00:00",
+      "label": "PHYS group"
+    }
+  ],
+  "name": "05_back_to_back_sessions",
+  "description": "Back-to-back group sessions block most of Tue/Wed",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "HW 3",
+      "course": "CSC 4360",
+      "deadline": "2026-12-11T23:59:00",
+      "estHours": 5,
+      "priority": 2
+    },
+    {
+      "id": "t2",
+      "title": "Quiz prep",
+      "course": "MATH 2215",
+      "deadline": "2026-12-10T23:59:00",
+      "estHours": 3,
+      "priority": 2
+    },
+    {
+      "id": "t3",
+      "title": "Essay",
+      "course": "ENGL 1102",
+      "deadline": "2026-12-12T23:59:00",
+      "estHours": 4,
+      "priority": 2
+    }
+  ]
+}

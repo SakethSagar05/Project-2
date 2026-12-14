@@ -1,0 +1,96 @@
+{
+  "now": "2026-12-07T08:00:00",
+  "horizonDays": 7,
+  "maxHoursPerDay": 6,
+  "availability": [
+    {
+      "weekday": 1,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 2,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 3,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 4,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 5,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "weekday": 1,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 2,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 3,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 4,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 5,
+      "start": "14:00",
+      "end": "18:00"
+    },
+    {
+      "weekday": 6,
+      "start": "10:00",
+      "end": "14:00"
+    },
+    {
+      "weekday": 7,
+      "start": "12:00",
+      "end": "16:00"
+    }
+  ],
+  "busy": [],
+  "name": "01_light_week",
+  "description": "Light week: three small tasks, plenty of free time",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Read ch. 5",
+      "course": "CSC 4360",
+      "deadline": "2026-12-11T23:59:00",
+      "estHours": 2,
+      "priority": 2
+    },
+    {
+      "id": "t2",
+      "title": "Quiz prep",
+      "course": "MATH 2215",
+      "deadline": "2026-12-10T23:59:00",
+      "estHours": 1.5,
+      "priority": 2
+    },
+    {
+      "id": "t3",
+      "title": "Lab write-up",
+      "course": "PHYS 2211",
+      "deadline": "2026-12-13T23:59:00",
+      "estHours": 3,
+      "priority": 2
+    }
+  ]
+}
