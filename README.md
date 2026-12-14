@@ -21,7 +21,7 @@ Security rules, emulator tests, this README and the APK release are shared work.
 | --- | --- | --- |
 | Proposal | `docs/FocusNFlow_Proposal.pdf` | Submitted Nov 22, 2026 |
 | Signed team acknowledgment | `docs/FocusNFlow_Team_Acknowledgment.pdf` (replace with the signed scan) | Nov 22, 2026 |
-| Presentation deck (PowerPoint) | `docs/FocusNFlow_SakethSai_Deck.pptx` (14 slides, speaker notes) | Dec 13, 2026 |
+| Presentation deck (PowerPoint) | `docs/FocusNFlow_SakethSai_Deck.pptx` (18 slides incl. 4 demo slides with screenshots from the live app, speaker notes) | Dec 13, 2026 |
 | Tested APK | GitHub Release `v1.0-final` | Due Dec 13, 2026 |
 | Demo video (20–25 min) | _Link added before submission_ | Due Dec 13, 2026 |
 
