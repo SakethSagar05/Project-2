@@ -53,3 +53,4 @@ functions/lib/
 
 # Kotlin/Gradle session files
 android/.kotlin/
+rules-test/node_modules/
