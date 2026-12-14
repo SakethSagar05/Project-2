@@ -65,6 +65,14 @@ RoomStatus roomStatus({
   return occupancy >= capacity ? RoomStatus.full : RoomStatus.available;
 }
 
+/// Time left on a check-in as "1h 42m", "35m" or "less than 1m".
+String fmtRemaining(Duration d) {
+  if (d.inMinutes < 1) return 'less than 1m';
+  final h = d.inHours;
+  final m = d.inMinutes % 60;
+  return h > 0 ? '${h}h ${m}m' : '${m}m';
+}
+
 String roomStatusLabel(RoomStatus s) => switch (s) {
       RoomStatus.available => 'Available',
       RoomStatus.full => 'Full',
