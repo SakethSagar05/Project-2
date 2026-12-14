@@ -29,3 +29,6 @@ Record what confused them and what changed here.
 | Dec 13, 2026 | Session scheduler | Conflict box names busy members but not the reason | Privacy: others see free/busy only | Saketh |
 | Dec 13, 2026 | Focus timer | Added clock-offset display and "Reconnecting…" banner | Makes the server-authoritative sync visible in the demo | Saketh |
 | Dec 13, 2026 | Planner | Daily-cap slider regenerates on release | Live input variation required for Featured AI Logic | Saketh |
+| Dec 13, 2026 | Sign in | Google sign-in added back (Firebase Auth provider flow) | SHA-1 registered via CLI once the VPN issue was solved | Saketh |
+| Dec 13, 2026 | Planner / Rooms | Remote Config: `planner_enabled` kill switch and `stale_minutes` threshold, updated live | Lets the demo show the fallback and the stale rule changing without a rebuild | Saketh |
+| Dec 13, 2026 | Profile | Developer tools → Force test crash (Crashlytics) | Evidence for the Crashlytics service | Saketh |

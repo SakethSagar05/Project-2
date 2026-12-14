@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/config.dart';
 import '../data/repo.dart';
 import '../logic/logic.dart';
 import '../main.dart';
@@ -31,6 +32,7 @@ RoomStatus statusOf(Map<String, dynamic> r) => roomStatus(
       updatedAt: ts(r['occupancyUpdatedAt']),
       now: DateTime.now(),
       closed: r['status'] == 'closed',
+      staleAfterMinutes: staleMinutesConfig, // Remote Config
     );
 
 class RoomsScreen extends StatefulWidget {
@@ -51,11 +53,15 @@ class _RoomsScreenState extends State<RoomsScreen> {
     super.initState();
     // Re-evaluate stale badges every 30 s even if no data changes.
     _tick = Timer.periodic(const Duration(seconds: 30), (_) => setState(() {}));
+    configVersion.addListener(_onConfig);
   }
+
+  void _onConfig() => setState(() {});
 
   @override
   void dispose() {
     _tick?.cancel();
+    configVersion.removeListener(_onConfig);
     super.dispose();
   }
 
@@ -75,7 +81,10 @@ class _RoomsScreenState extends State<RoomsScreen> {
                 const Text('No rooms yet.'),
                 const SizedBox(height: 8),
                 FilledButton(
-                  onPressed: () => seedRooms().catchError((e) => showError(context, e)),
+                  onPressed: () => seedRooms().catchError((Object e) {
+                    // The screen may be gone by the time the write fails.
+                    if (context.mounted) showError(context, e);
+                  }),
                   child: const Text('Load synthetic demo rooms'),
                 ),
               ]),
@@ -225,9 +234,9 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
             ]),
             Text(ago(ts(r['occupancyUpdatedAt'])), style: t.textTheme.bodySmall),
             if (s == RoomStatus.stale)
-              const Text(
-                  'Last update is older than $staleMinutes min, so the count may be wrong.',
-                  style: TextStyle(color: Colors.orange)),
+              Text(
+                  'Last update is older than $staleMinutesConfig min, so the count may be wrong.',
+                  style: const TextStyle(color: Colors.orange)),
             if (s == RoomStatus.unknown)
               const Text('No one has checked in yet, so occupancy is unknown.'),
             const SizedBox(height: 12),

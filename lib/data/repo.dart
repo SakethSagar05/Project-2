@@ -191,6 +191,14 @@ Future<String> createGroup(String course, String name, int capacity, String owne
   return ref.id;
 }
 
+/// Owner renames a group. Rules allow only the owner, and only the `name` field.
+Future<void> renameGroup(String gid, String newName) async {
+  final name = newName.trim();
+  if (name.isEmpty) throw AppException('Group name is required');
+  if (name.length > 60) throw AppException('Group name must be 60 characters or fewer');
+  await groupsCol.doc(gid).update({'name': name});
+}
+
 Future<void> joinGroup(String gid, String myName) async {
   final ref = groupsCol.doc(gid);
   await _db.runTransaction((tx) async {

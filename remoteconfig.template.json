@@ -1,0 +1,19 @@
+{
+  "parameters": {
+    "planner_enabled": {
+      "defaultValue": { "value": "true" },
+      "description": "Featured AI planner on/off. When false the app shows the deadline-first baseline.",
+      "valueType": "BOOLEAN"
+    },
+    "stale_minutes": {
+      "defaultValue": { "value": "15" },
+      "description": "Minutes after the last occupancy update before a room shows Stale.",
+      "valueType": "NUMBER"
+    },
+    "seasonal_theme": {
+      "defaultValue": { "value": "default" },
+      "description": "'default' or 'winter' (switches the app colour scheme).",
+      "valueType": "STRING"
+    }
+  }
+}

@@ -40,6 +40,8 @@ dependencies:
   firebase_analytics: ^13.1.0
   flutter_riverpod: ^3.5.0
   intl: ^0.20.3
+  firebase_remote_config: ^7.1.0
+  firebase_crashlytics: ^6.1.0
 
 dev_dependencies:
   flutter_test:

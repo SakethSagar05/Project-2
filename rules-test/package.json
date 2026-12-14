@@ -1,0 +1,13 @@
+{
+  "name": "focusnflow-rules-test",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test rules.test.mjs",
+    "emulator-test": "firebase emulators:exec --only firestore --project demo-focusnflow 'npm test'"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.5.0"
+  }
+}
