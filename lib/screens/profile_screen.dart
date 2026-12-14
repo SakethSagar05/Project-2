@@ -37,9 +37,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   String? _gridError;
 
   void _load(Map<String, dynamic>? me) {
+    if (me == null && _name.text.isEmpty) {
+      // First run (e.g. Google sign-in): suggest the account's display name.
+      _name.text = FirebaseAuth.instance.currentUser?.displayName ?? '';
+    }
     if (_loaded || me == null) return;
     _loaded = true;
-    _name.text = (me['name'] as String?) ?? '';
+    _name.text = (me['name'] as String?) ??
+        FirebaseAuth.instance.currentUser?.displayName ??
+        '';
     _courses.text = ((me['courses'] as List?) ?? []).join(', ');
     _contact = (me['contactPrefs'] as String?) ?? _contact;
     for (final b in blocksFrom(me['availability'])) {

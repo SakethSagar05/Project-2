@@ -28,6 +28,9 @@ class _AuthScreenState extends State<AuthScreen> {
         'invalid-email' => 'Enter a valid email address',
         'network-request-failed' => 'No connection. Check your network and retry',
         'too-many-requests' => 'Too many attempts. Try again later',
+        'operation-not-allowed' => 'Google sign-in is not enabled for this project',
+        'account-exists-with-different-credential' =>
+          'This email already uses a password. Sign in with your password',
         _ => e.message ?? e.code,
       };
 
@@ -49,6 +52,25 @@ class _AuthScreenState extends State<AuthScreen> {
       }
     } on FirebaseAuthException catch (e) {
       setState(() => _error = _authMessage(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Google sign-in through Firebase Auth's provider flow (Custom Tab on
+  /// Android). Needs the app's SHA-1 registered and the Google provider on.
+  Future<void> _google() async {
+    setState(() {
+      _error = null;
+      _info = null;
+      _busy = true;
+    });
+    try {
+      await FirebaseAuth.instance.signInWithProvider(GoogleAuthProvider());
+    } on FirebaseAuthException catch (e) {
+      if (e.code != 'web-context-canceled' && e.code != 'canceled') {
+        setState(() => _error = _authMessage(e));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -124,6 +146,12 @@ class _AuthScreenState extends State<AuthScreen> {
                         ? const SizedBox(
                             height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
                         : Text(_register ? 'Create account' : 'Sign in'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : _google,
+                    icon: const Icon(Icons.account_circle_outlined),
+                    label: const Text('Continue with Google'),
                   ),
                   TextButton(onPressed: _reset, child: const Text('Forgot password?')),
                   TextButton(
