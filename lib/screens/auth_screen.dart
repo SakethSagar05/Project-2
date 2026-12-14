@@ -11,7 +11,7 @@ class AuthScreen extends StatefulWidget {
   State<AuthScreen> createState() => _AuthScreenState();
 }
 
-class _AuthScreenState extends State<AuthScreen> {
+class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -19,6 +19,35 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _busy = false;
   String? _error;
   String? _info;
+  bool _googlePending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// If the user leaves the Google browser tab without finishing, Firebase
+  /// never completes the call. When the app comes back and nothing signed in
+  /// a few seconds later, stop the spinner so they can try again.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !_googlePending) return;
+    Future.delayed(const Duration(seconds: 4), () {
+      if (!mounted || !_googlePending || FirebaseAuth.instance.currentUser != null) return;
+      setState(() {
+        _googlePending = false;
+        _busy = false;
+        _info = 'Google sign-in was not finished. Tap the button to try again.';
+      });
+    });
+  }
 
   String _authMessage(FirebaseAuthException e) => switch (e.code) {
         'invalid-credential' || 'wrong-password' || 'user-not-found' =>
@@ -64,14 +93,16 @@ class _AuthScreenState extends State<AuthScreen> {
       _error = null;
       _info = null;
       _busy = true;
+      _googlePending = true;
     });
     try {
       await FirebaseAuth.instance.signInWithProvider(GoogleAuthProvider());
     } on FirebaseAuthException catch (e) {
-      if (e.code != 'web-context-canceled' && e.code != 'canceled') {
+      if (mounted && e.code != 'web-context-canceled' && e.code != 'canceled') {
         setState(() => _error = _authMessage(e));
       }
     } finally {
+      _googlePending = false;
       if (mounted) setState(() => _busy = false);
     }
   }
